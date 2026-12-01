@@ -1,0 +1,1106 @@
+```html
+<!DOCTYPE html>
+<html lang="kk">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>№19 МЕКТЕП-ГИМНАЗИЯСЫ — AI SCHOOL TIMETABLE</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f8fafc;
+            color: #0f172a;
+        }
+        /* Custom subtle scrollbar for horizontal class pills and tables */
+        .no-scrollbar::-webkit-scrollbar {
+            display: none;
+        }
+        .no-scrollbar {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(6px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .animate-fade-in {
+            animation: fadeIn 0.25s ease-out forwards;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col bg-slate-50 text-slate-900">
+
+    <!-- Top Navigation Header -->
+    <header class="bg-gradient-to-r from-blue-900 via-blue-800 to-blue-700 text-white shadow-lg sticky top-0 z-30">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex flex-col md:flex-row md:items-center md:justify-between py-3.5 gap-3">
+                <!-- School Brand -->
+                <div class="flex items-center gap-3">
+                    <div class="w-10 h-10 rounded-xl bg-white/15 backdrop-blur-sm border border-white/25 flex items-center justify-center shrink-0">
+                        <svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M12 14l9-5-9-5-9 5 9 5z" />
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M12 14l6.16-3.422a12.083 12.083 0 01.665 6.479A11.952 11.952 0 0012 20.055a11.952 11.952 0 00-6.824-2.998 12.078 12.078 0 01.665-6.479L12 14z" />
+                        </svg>
+                    </div>
+                    <div>
+                        <h1 class="text-base sm:text-lg font-extrabold tracking-tight leading-tight">
+                            №19 МЕКТЕП-ГИМНАЗИЯСЫ
+                        </h1>
+                        <p class="text-xs text-blue-200 font-medium tracking-wide">
+                            AI SCHOOL TIMETABLE
+                        </p>
+                    </div>
+                </div>
+
+                <!-- Main Navigation Tabs (Strictly ONLY TWO Sections) -->
+                <nav class="flex bg-blue-950/50 p-1 rounded-xl border border-blue-400/20 self-start md:self-auto w-full md:w-auto" aria-label="Негізгі бөлімдер">
+                    <button id="tab-timetable" onclick="switchMainTab('timetable')"
+                        class="flex-1 md:flex-initial flex items-center justify-center gap-2 px-4 py-2 rounded-lg text-sm font-semibold transition-all bg-white text-blue-900 shadow-sm">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            <rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect>
+                            <line x1="16" y1="2" x2="16" y2="6"></line>
+                            <line x1="8" y1="2" x2="8" y2="6"></line>
+                            <line x1="3" y1="10" x2="21" y2="10"></line>
+                        </svg>
+                        <span>Сабақ кестесі</span>
+                    </button>
+                    <button id="tab-bells" onclick="switchMainTab('bells')"
+                        class="flex-1 md:flex-initial flex items-center justify-center gap-2 px-4 py-2 rounded-lg text-sm font-semibold transition-all text-blue-100 hover:text-white">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            <circle cx="12" cy="12" r="10"></circle>
+                            <polyline points="12 6 12 12 16 14"></polyline>
+                        </svg>
+                        <span>Қоңырау кестесі</span>
+                    </button>
+                </nav>
+            </div>
+        </div>
+    </header>
+
+    <!-- Toast Notification Banner (Replaces alert()) -->
+    <div id="toast-container" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+    <!-- MAIN CONTENT CONTAINER -->
+    <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6">
+
+        <!-- ========================================================= -->
+        <!-- SECTION 1: САБАҚ КЕСТЕСІ (CLASS TIMETABLE)                -->
+        <!-- ========================================================= -->
+        <section id="section-timetable" class="space-y-6 animate-fade-in">
+
+            <!-- Class Management & Regenerate Control Panel -->
+            <div class="bg-white rounded-2xl shadow-sm border border-blue-100 p-4 sm:p-5">
+                <div class="flex flex-col lg:flex-row lg:items-end justify-between gap-4">
+                    
+                    <!-- Add Class Form -->
+                    <form id="add-class-form" onsubmit="handleAddClass(event)" class="grid grid-cols-2 sm:flex sm:flex-wrap items-end gap-3">
+                        <div>
+                            <label for="grade-select" class="block text-xs font-semibold text-slate-600 mb-1">Сынып (1–11)</label>
+                            <select id="grade-select" onchange="autoSelectShiftByGrade()"
+                                class="w-full sm:w-28 rounded-xl border border-slate-300 bg-slate-50 px-3 py-2.5 text-sm font-semibold text-slate-800 focus:border-blue-600 focus:bg-white focus:outline-none">
+                                <option value="1">1-сынып</option>
+                                <option value="2">2-сынып</option>
+                                <option value="3">3-сынып</option>
+                                <option value="4">4-сынып</option>
+                                <option value="5" selected>5-сынып</option>
+                                <option value="6">6-сынып</option>
+                                <option value="7">7-сынып</option>
+                                <option value="8">8-сынып</option>
+                                <option value="9">9-сынып</option>
+                                <option value="10">10-сынып</option>
+                                <option value="11">11-сынып</option>
+                            </select>
+                        </div>
+
+                        <div>
+                            <label for="letter-input" class="block text-xs font-semibold text-slate-600 mb-1">Сынып әрпі</label>
+                            <input id="letter-input" type="text" maxlength="2" placeholder="А, Ә, Б..." value="Б" required
+                                class="w-full sm:w-24 rounded-xl border border-slate-300 bg-slate-50 px-3 py-2.5 text-sm font-bold uppercase text-slate-800 focus:border-blue-600 focus:bg-white focus:outline-none">
+                        </div>
+
+                        <div class="col-span-2 sm:col-span-1">
+                            <label for="shift-select" class="block text-xs font-semibold text-slate-600 mb-1">Ауысым</label>
+                            <select id="shift-select"
+                                class="w-full sm:w-36 rounded-xl border border-slate-300 bg-slate-50 px-3 py-2.5 text-sm font-semibold text-slate-800 focus:border-blue-600 focus:bg-white focus:outline-none">
+                                <option value="1">I ауысым</option>
+                                <option value="2">II ауысым</option>
+                            </select>
+                        </div>
+
+                        <button type="submit"
+                            class="col-span-2 sm:col-span-1 inline-flex items-center justify-center gap-2 rounded-xl bg-blue-600 hover:bg-blue-700 active:scale-[0.99] text-white font-semibold text-sm px-4 py-2.5 shadow-sm transition-all">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                                <line x1="12" y1="5" x2="12" y2="19"></line>
+                                <line x1="5" y1="12" x2="19" y2="12"></line>
+                            </svg>
+                            <span>Сынып қосу</span>
+                        </button>
+                    </form>
+
+                    <!-- Regenerate Button -->
+                    <div class="flex items-center gap-3 pt-2 lg:pt-0 border-t lg:border-t-0 border-slate-100">
+                        <button id="btn-regenerate" onclick="regenerateAllTimetables()"
+                            class="w-full sm:w-auto inline-flex items-center justify-center gap-2 rounded-xl bg-blue-900 hover:bg-blue-950 active:scale-[0.99] text-white font-semibold text-sm px-5 py-2.5 shadow-sm transition-all">
+                            <svg id="regen-icon" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                                <polyline points="23 4 23 10 17 10"></polyline>
+                                <polyline points="1 20 1 14 7 14"></polyline>
+                                <path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"></path>
+                            </svg>
+                            <span>Қайта құрастыру</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Active Classes Pills List -->
+                <div class="mt-4 pt-4 border-t border-slate-100">
+                    <div class="flex items-center justify-between mb-2">
+                        <span class="text-xs font-semibold uppercase tracking-wider text-slate-500">Қосылған сыныптар</span>
+                        <span id="parallel-badge" class="text-xs font-medium text-blue-700 bg-blue-50 px-2.5 py-0.5 rounded-full"></span>
+                    </div>
+                    <div id="class-pills-container" class="flex flex-wrap gap-2">
+                        <!-- Dynamically rendered class pills -->
+                    </div>
+                </div>
+            </div>
+
+            <!-- Selected Class Header & Daily Lesson Count Controls -->
+            <div id="selected-class-panel" class="bg-white rounded-2xl shadow-sm border border-blue-100 p-4 sm:p-5">
+                <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
+                    <div>
+                        <div class="flex items-center gap-2.5 flex-wrap">
+                            <h2 id="active-class-title" class="text-xl sm:text-2xl font-extrabold text-blue-950">
+                                5А сыныбы
+                            </h2>
+                            <span id="active-class-shift-badge" class="text-xs font-bold px-3 py-1 rounded-full bg-blue-100 text-blue-800">
+                                I ауысым
+                            </span>
+                            <span id="active-class-rule-badge" class="text-xs font-medium px-3 py-1 rounded-full bg-slate-100 text-slate-700">
+                                Апталық жүктеме: 28 сабақ
+                            </span>
+                        </div>
+                        <p id="active-class-rule-note" class="text-xs text-slate-500 mt-1">
+                            Параллель сыныптармен бірге құрастырылды • Кабинеттер қақтығысы тексерілген
+                        </p>
+                    </div>
+
+                    <!-- Per-Day Lesson Count Configurator -->
+                    <div id="daily-counts-wrapper" class="bg-blue-50/70 border border-blue-100 rounded-xl p-3">
+                        <div class="flex items-center justify-between gap-2 mb-2">
+                            <span class="text-xs font-bold text-blue-900">Күндік сабақ саны:</span>
+                            <span id="daily-rule-lock-hint" class="text-[11px] font-medium text-blue-700"></span>
+                        </div>
+                        <div id="daily-counts-controls" class="grid grid-cols-5 gap-2">
+                            <!-- 5 day selectors injected here -->
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Weekly Timetable Grid (Monday to Friday) -->
+            <div id="timetable-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-4">
+                <!-- 5 Day Columns injected here -->
+            </div>
+
+        </section>
+
+        <!-- ========================================================= -->
+        <!-- SECTION 2: ҚОҢЫРАУ КЕСТЕСІ (BELL SCHEDULE)                -->
+        <!-- ========================================================= -->
+        <section id="section-bells" class="hidden space-y-6 animate-fade-in">
+            <div class="bg-white rounded-2xl shadow-sm border border-blue-100 p-5 sm:p-6">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-4 border-b border-slate-100">
+                    <div>
+                        <h2 class="text-xl sm:text-2xl font-extrabold text-blue-950">Қоңырау кестесі</h2>
+                        <p class="text-sm text-slate-500 mt-0.5">№19 мектеп-гимназиясының бекітілген екі ауысымдық уақыт тәртібі</p>
+                    </div>
+                    <div class="inline-flex items-center gap-2 bg-blue-50 text-blue-800 border border-blue-200 px-3.5 py-1.5 rounded-xl text-xs font-bold self-start sm:self-auto">
+                        <svg class="w-4 h-4 text-blue-600" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            <circle cx="12" cy="12" r="10"></circle>
+                            <polyline points="12 6 12 12 16 14"></polyline>
+                        </svg>
+                        <span>Әр сабақ ұзақтығы: 40 минут</span>
+                    </div>
+                </div>
+
+                <!-- Two Shifts Side by Side on Desktop, Stacked on Mobile -->
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 mt-6">
+                    <!-- Shift I -->
+                    <div class="rounded-2xl border border-blue-200 bg-gradient-to-b from-blue-50/60 to-white overflow-hidden">
+                        <div class="bg-blue-800 text-white px-5 py-3.5 flex items-center justify-between">
+                            <div class="flex items-center gap-2.5">
+                                <span class="w-7 h-7 rounded-lg bg-white/15 flex items-center justify-center font-extrabold text-sm">I</span>
+                                <h3 class="font-bold text-base tracking-wide">I АУЫСЫМ</h3>
+                            </div>
+                            <span class="text-xs font-medium text-blue-200">08:00 – 13:20</span>
+                        </div>
+                        <div id="shift-1-list" class="p-4 space-y-2.5">
+                            <!-- Rendered statically from fixed bell schedule -->
+                        </div>
+                    </div>
+
+                    <!-- Shift II -->
+                    <div class="rounded-2xl border border-blue-200 bg-gradient-to-b from-blue-50/60 to-white overflow-hidden">
+                        <div class="bg-blue-700 text-white px-5 py-3.5 flex items-center justify-between">
+                            <div class="flex items-center gap-2.5">
+                                <span class="w-7 h-7 rounded-lg bg-white/15 flex items-center justify-center font-extrabold text-sm">II</span>
+                                <h3 class="font-bold text-base tracking-wide">II АУЫСЫМ</h3>
+                            </div>
+                            <span class="text-xs font-medium text-blue-200">13:30 – 18:50</span>
+                        </div>
+                        <div id="shift-2-list" class="p-4 space-y-2.5">
+                            <!-- Rendered statically from fixed bell schedule -->
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- Footer -->
+    <footer class="bg-white border-t border-slate-200 py-4 mt-8">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-slate-500">
+            <span class="font-semibold text-slate-700">№19 МЕКТЕП-ГИМНАЗИЯСЫ — AI SCHOOL TIMETABLE</span>
+            <span>Сабақ ұзақтығы: 40 минут • Дүйсенбі – Жұма</span>
+        </div>
+    </footer>
+
+    <script>
+        // =========================================================================
+        // 1. IMMUTABLE BELL SCHEDULE (ҚОҢЫРАУ КЕСТЕСІ — ЕШ ӨЗГЕРІССІЗ)
+        // =========================================================================
+        const BELL_SCHEDULE = Object.freeze({
+            1: Object.freeze([
+                { num: 1, start: '08:00', end: '08:40', breakAfter: '08:40 – 08:45 (5 мин)' },
+                { num: 2, start: '08:45', end: '09:25', breakAfter: '09:25 – 09:35 (10 мин)' },
+                { num: 3, start: '09:35', end: '10:15', breakAfter: '10:15 – 10:20 (5 мин)' },
+                { num: 4, start: '10:20', end: '11:00', breakAfter: '11:00 – 11:10 (10 мин)' },
+                { num: 5, start: '11:10', end: '11:50', breakAfter: '11:50 – 11:55 (5 мин)' },
+                { num: 6, start: '11:55', end: '12:35', breakAfter: '12:35 – 12:40 (5 мин)' },
+                { num: 7, start: '12:40', end: '13:20', breakAfter: null }
+            ]),
+            2: Object.freeze([
+                { num: 1, start: '13:30', end: '14:10', breakAfter: '14:10 – 14:15 (5 мин)' },
+                { num: 2, start: '14:15', end: '14:55', breakAfter: '14:55 – 15:05 (10 мин)' },
+                { num: 3, start: '15:05', end: '15:45', breakAfter: '15:45 – 15:50 (5 мин)' },
+                { num: 4, start: '15:50', end: '16:30', breakAfter: '16:30 – 16:40 (10 мин)' },
+                { num: 5, start: '16:40', end: '17:20', breakAfter: '17:20 – 17:25 (5 мин)' },
+                { num: 6, start: '17:25', end: '18:05', breakAfter: '18:05 – 18:10 (5 мин)' },
+                { num: 7, start: '18:10', end: '18:50', breakAfter: null }
+            ])
+        });
+
+        const DAYS = ['Дүйсенбі', 'Сейсенбі', 'Сәрсенбі', 'Бейсенбі', 'Жұма'];
+        const SHORT_DAYS = ['Дүйсенбі', 'Сейсенбі', 'Сәрсенбі', 'Бейсенбі', 'Жұма'];
+
+        // =========================================================================
+        // 2. CURRICULUM & ROOM POOLS (МҰҒАЛІМДЕРСІЗ — ТЕК ПӘН ЖӘНЕ КАБИНЕТТЕР)
+        // =========================================================================
+        const SUBJECT_ROOMS = {
+            'Математика': ['201-каб.', '202-каб.', '203-каб.', '204-каб.', '301-каб.'],
+            'Алгебра': ['201-каб.', '202-каб.', '203-каб.', '204-каб.'],
+            'Геометрия': ['201-каб.', '202-каб.', '203-каб.', '204-каб.'],
+            'Қазақ тілі': ['105-каб.', '106-каб.', '107-каб.', '205-каб.', '206-каб.'],
+            'Қазақ әдебиеті': ['105-каб.', '106-каб.', '107-каб.', '205-каб.'],
+            'Сауат ашу': ['101-каб.', '102-каб.', '103-каб.', '104-каб.'],
+            'Әдебиеттік оқу': ['101-каб.', '102-каб.', '103-каб.', '104-каб.'],
+            'Орыс тілі': ['207-каб.', '208-каб.', '209-каб.', '210-каб.'],
+            'Орыс тілі мен әдебиеті': ['207-каб.', '208-каб.', '209-каб.', '210-каб.'],
+            'Ағылшын тілі': ['302-каб.', '303-каб.', '304-каб.', '305-каб.', '306-каб.'],
+            'Қазақстан тарихы': ['307-каб.', '308-каб.', '309-каб.'],
+            'Дүниежүзі тарихы': ['307-каб.', '308-каб.', '309-каб.'],
+            'География': ['310-каб.', '311-каб.'],
+            'Биология': ['312-каб.', '313-каб.'],
+            'Физика': ['401-каб.', '402-каб.'],
+            'Химия': ['403-каб.', '404-каб.'],
+            'Информатика': ['405-каб.', '406-каб.', '407-каб.'],
+            'Цифрлық сауаттылық': ['405-каб.', '406-каб.'],
+            'Дүниетану': ['101-каб.', '102-каб.', '103-каб.', '104-каб.'],
+            'Жаратылыстану': ['101-каб.', '102-каб.', '103-каб.', '104-каб.', '312-каб.'],
+            'Дене шынықтыру': ['Үлкен спорт зал', 'Кіші спорт зал', 'Спорт алаңы'],
+            'Көркем еңбек': ['108-каб.', '109-каб.', 'Шеберхана'],
+            'Музыка': ['110-каб.'],
+            'Құқық негіздері': ['308-каб.', '309-каб.'],
+            'АӘД': ['111-каб.']
+        };
+
+        // Base subject weights per grade band to build exact weekly hours dynamically
+        function getSubjectPoolForGrade(grade) {
+            if (grade >= 1 && grade <= 4) {
+                return [
+                    { name: 'Математика', weight: 4, maxPerDay: 1 },
+                    { name: grade === 1 ? 'Сауат ашу' : 'Қазақ тілі', weight: 4, maxPerDay: 1 },
+                    { name: grade === 1 ? 'Көркем еңбек' : 'Әдебиеттік оқу', weight: 3, maxPerDay: 1 },
+                    { name: 'Орыс тілі', weight: 2, maxPerDay: 1 },
+                    { name: 'Ағылшын тілі', weight: 2, maxPerDay: 1 },
+                    { name: 'Дүниетану', weight: 1, maxPerDay: 1 },
+                    { name: 'Жаратылыстану', weight: 1, maxPerDay: 1 },
+                    { name: 'Дене шынықтыру', weight: 3, maxPerDay: 1 },
+                    { name: 'Музыка', weight: 1, maxPerDay: 1 },
+                    { name: 'Цифрлық сауаттылық', weight: 1, maxPerDay: 1 }
+                ];
+            }
+            if (grade >= 5 && grade <= 6) {
+                return [
+                    { name: 'Математика', weight: 5, maxPerDay: 1 },
+                    { name: 'Қазақ тілі', weight: 3, maxPerDay: 1 },
+                    { name: 'Қазақ әдебиеті', weight: 2, maxPerDay: 1 },
+                    { name: 'Орыс тілі мен әдебиеті', weight: 3, maxPerDay: 1 },
+                    { name: 'Ағылшын тілі', weight: 3, maxPerDay: 1 },
+                    { name: 'Қазақстан тарихы', weight: 2, maxPerDay: 1 },
+                    { name: 'Жаратылыстану', weight: 2, maxPerDay: 1 },
+                    { name: 'Информатика', weight: 1, maxPerDay: 1 },
+                    { name: 'Дене шынықтыру', weight: 3, maxPerDay: 1 },
+                    { name: 'Көркем еңбек', weight: 1, maxPerDay: 1 },
+                    { name: 'Музыка', weight: 1, maxPerDay: 1 }
+                ];
+            }
+            if (grade === 7) {
+                return [
+                    { name: 'Алгебра', weight: 3, maxPerDay: 1 },
+                    { name: 'Геометрия', weight: 2, maxPerDay: 1 },
+                    { name: 'Қазақ тілі', weight: 3, maxPerDay: 1 },
+                    { name: 'Қазақ әдебиеті', weight: 2, maxPerDay: 1 },
+                    { name: 'Орыс тілі мен әдебиеті', weight: 3, maxPerDay: 1 },
+                    { name: 'Ағылшын тілі', weight: 3, maxPerDay: 1 },
+                    { name: 'Қазақстан тарихы', weight: 2, maxPerDay: 1 },
+                    { name: 'Дүниежүзі тарихы', weight: 1, maxPerDay: 1 },
+                    { name: 'География', weight: 2, maxPerDay: 1 },
+                    { name: 'Биология', weight: 2, maxPerDay: 1 },
+                    { name: 'Физика', weight: 2, maxPerDay: 1 },
+                    { name: 'Информатика', weight: 1, maxPerDay: 1 },
+                    { name: 'Дене шынықтыру', weight: 3, maxPerDay: 1 },
+                    { name: 'Көркем еңбек', weight: 1, maxPerDay: 1 }
+                ];
+            }
+            if (grade >= 8 && grade <= 9) {
+                return [
+                    { name: 'Алгебра', weight: 3, maxPerDay: 1 },
+                    { name: 'Геометрия', weight: 2, maxPerDay: 1 },
+                    { name: 'Қазақ тілі', weight: 2, maxPerDay: 1 },
+                    { name: 'Қазақ әдебиеті', weight: 2, maxPerDay: 1 },
+                    { name: 'Орыс тілі мен әдебиеті', weight: 3, maxPerDay: 1 },
+                    { name: 'Ағылшын тілі', weight: 3, maxPerDay: 1 },
+                    { name: 'Қазақстан тарихы', weight: 2, maxPerDay: 1 },
+                    { name: 'Дүниежүзі тарихы', weight: 1, maxPerDay: 1 },
+                    { name: 'География', weight: 2, maxPerDay: 1 },
+                    { name: 'Биология', weight: 2, maxPerDay: 1 },
+                    { name: 'Физика', weight: 2, maxPerDay: 1 },
+                    { name: 'Химия', weight: 2, maxPerDay: 1 },
+                    { name: 'Информатика', weight: 1, maxPerDay: 1 },
+                    { name: 'Дене шынықтыру', weight: 3, maxPerDay: 1 }
+                ];
+            }
+            // Grades 10–11 (34 lessons/week for Grade 10: 7, 7, 7, 7, 6)
+            return [
+                { name: 'Алгебра', weight: 4, maxPerDay: 1 },
+                { name: 'Геометрия', weight: 2, maxPerDay: 1 },
+                { name: 'Қазақ тілі', weight: 2, maxPerDay: 1 },
+                { name: 'Қазақ әдебиеті', weight: 2, maxPerDay: 1 },
+                { name: 'Орыс тілі мен әдебиеті', weight: 2, maxPerDay: 1 },
+                { name: 'Ағылшын тілі', weight: 3, maxPerDay: 1 },
+                { name: 'Қазақстан тарихы', weight: 2, maxPerDay: 1 },
+                { name: 'Дүниежүзі тарихы', weight: 1, maxPerDay: 1 },
+                { name: 'География', weight: 2, maxPerDay: 1 },
+                { name: 'Биология', weight: 2, maxPerDay: 1 },
+                { name: 'Физика', weight: 3, maxPerDay: 1 },
+                { name: 'Химия', weight: 2, maxPerDay: 1 },
+                { name: 'Информатика', weight: 2, maxPerDay: 1 },
+                { name: 'Дене шынықтыру', weight: 3, maxPerDay: 1 },
+                { name: 'Құқық негіздері', weight: 1, maxPerDay: 1 },
+                { name: 'АӘД', weight: 1, maxPerDay: 1 }
+            ];
+        }
+
+        // =========================================================================
+        // 3. STRICT DAILY LESSON COUNT RULES BY GRADE
+        // =========================================================================
+        function getDefaultDailyCounts(grade) {
+            // 1–4 сыныптар: күніне 3–4 сабақ (ешқашан 5, 6, 7 емес)
+            if (grade >= 1 && grade <= 4) {
+                return [4, 4, 4, 4, 3];
+            }
+            // 5–6 сыныптар: жеке реттеледі (әдепкі 5–6 сабақ)
+            if (grade >= 5 && grade <= 6) {
+                return [6, 6, 5, 6, 5];
+            }
+            // 7-сынып: аптаның ТЕК БІР күнінде 7 сабақ, қалған күндері аз (6 сабақ)
+            if (grade === 7) {
+                return [6, 6, 7, 6, 6];
+            }
+            // 10-сынып: Дүйсенбі 7, Сейсенбі 7, Сәрсенбі 7, Бейсенбі 7, Жұма 6 (ҚАТАҢ!)
+            if (grade === 10) {
+                return [7, 7, 7, 7, 6];
+            }
+            // 8–9 сыныптар
+            if (grade === 8 || grade === 9) {
+                return [6, 7, 6, 7, 6];
+            }
+            // 11-сынып
+            return [7, 7, 6, 7, 6];
+        }
+
+        function enforceGradeRulesOnCounts(grade, counts) {
+            const safe = [...counts];
+            if (grade >= 1 && grade <= 4) {
+                for (let i = 0; i < 5; i++) {
+                    if (safe[i] < 3) safe[i] = 3;
+                    if (safe[i] > 4) safe[i] = 4;
+                }
+            } else if (grade === 10) {
+                // Mandatory: Mon-Thu = 7, Fri = 6
+                return [7, 7, 7, 7, 6];
+            } else if (grade === 7) {
+                // Only ONE day can have 7 lessons; others max 6
+                let foundSeven = false;
+                for (let i = 0; i < 5; i++) {
+                    if (safe[i] >= 7) {
+                        if (!foundSeven) {
+                            safe[i] = 7;
+                            foundSeven = true;
+                        } else {
+                            safe[i] = 6;
+                        }
+                    }
+                    if (safe[i] < 5) safe[i] = 5;
+                }
+                if (!foundSeven) {
+                    safe[2] = 7; // Ensure one day has 7 lessons
+                }
+            } else {
+                for (let i = 0; i < 5; i++) {
+                    if (safe[i] < 4) safe[i] = 4;
+                    if (safe[i] > 7) safe[i] = 7;
+                }
+            }
+            return safe;
+        }
+
+        // =========================================================================
+        // 4. APPLICATION STATE
+        // =========================================================================
+        let classes = [
+            { id: '5А', grade: 5, letter: 'А', shift: 1, dailyCounts: getDefaultDailyCounts(5) },
+            { id: '5Ә', grade: 5, letter: 'Ә', shift: 1, dailyCounts: getDefaultDailyCounts(5) },
+            { id: '7А', grade: 7, letter: 'А', shift: 2, dailyCounts: getDefaultDailyCounts(7) },
+            { id: '10А', grade: 10, letter: 'А', shift: 1, dailyCounts: getDefaultDailyCounts(10) },
+            { id: '10Б', grade: 10, letter: 'Б', shift: 1, dailyCounts: getDefaultDailyCounts(10) }
+        ];
+
+        let selectedClassId = '10А';
+        let generatedSchedules = {}; // { classId: [ [day0Lessons], [day1Lessons], ... ] }
+
+        // =========================================================================
+        // 5. RANDOMIZED TIMETABLE GENERATOR & AUTOMATIC VALIDATOR
+        // =========================================================================
+        function shuffleArray(arr) {
+            const copy = [...arr];
+            for (let i = copy.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [copy[i], copy[j]] = [copy[j], copy[i]];
+            }
+            return copy;
+        }
+
+        // Builds an exact list of weekly subject slots matching the class's total weekly hours
+        function buildWeeklySubjectDeck(grade, totalWeeklyLessons) {
+            const basePool = getSubjectPoolForGrade(grade);
+            const totalWeight = basePool.reduce((sum, s) => sum + s.weight, 0);
+
+            // Proportional allocation
+            let allocations = basePool.map(subj => {
+                const exact = (subj.weight / totalWeight) * totalWeeklyLessons;
+                return {
+                    name: subj.name,
+                    count: Math.floor(exact),
+                    remainder: exact - Math.floor(exact)
+                };
+            });
+
+            let currentSum = allocations.reduce((sum, a) => sum + a.count, 0);
+            let diff = totalWeeklyLessons - currentSum;
+
+            // Distribute remaining hours by largest fractional remainder
+            allocations.sort((a, b) => b.remainder - a.remainder);
+            for (let i = 0; i < allocations.length && diff > 0; i++) {
+                allocations[i].count += 1;
+                diff--;
+            }
+
+            // Ensure no subject exceeds 5 hours/week (so it never has to repeat on the same day)
+            for (let item of allocations) {
+                while (item.count > 5) {
+                    item.count--;
+                    const recipient = allocations.find(x => x.count < 4);
+                    if (recipient) recipient.count++;
+                }
+            }
+
+            const deck = [];
+            for (const item of allocations) {
+                for (let k = 0; k < item.count; k++) {
+                    deck.push(item.name);
+                }
+            }
+            return shuffleArray(deck);
+        }
+
+        function generateSingleAttempt() {
+            const result = {};
+            // Track occupied rooms: key = `${shift}-${dayIdx}-${periodIdx}`, value = Set of room names
+            const roomOccupancy = {};
+
+            // Sort classes by grade & letter so parallel classes are processed together cleanly
+            const sortedClasses = [...classes].sort((a, b) => {
+                if (a.grade !== b.grade) return a.grade - b.grade;
+                return a.letter.localeCompare(b.letter, 'kk');
+            });
+
+            // Keep track of 1st-period subjects used across classes per day to encourage diversity
+            const firstPeriodSubjectsByDay = [new Set(), new Set(), new Set(), new Set(), new Set()];
+
+            for (const cls of sortedClasses) {
+                const counts = enforceGradeRulesOnCounts(cls.grade, cls.dailyCounts);
+                cls.dailyCounts = counts;
+                const totalWeekly = counts.reduce((a, b) => a + b, 0);
+
+                let classSuccess = false;
+
+                for (let classRetry = 0; classRetry < 40; classRetry++) {
+                    const deck = buildWeeklySubjectDeck(cls.grade, totalWeekly);
+                    const dayPlans = [[], [], [], [], []];
+                    const remaining = [...deck];
+                    let placementFailed = false;
+
+                    // Distribute subjects into 5 days avoiding same-day duplicates
+                    for (let d = 0; d < 5; d++) {
+                        const targetCount = counts[d];
+                        const usedToday = new Set();
+
+                        for (let slot = 0; slot < targetCount; slot++) {
+                            // Prefer subjects not yet used today
+                            let candidates = remaining.filter(subj => !usedToday.has(subj));
+                            if (candidates.length === 0) {
+                                candidates = [...remaining];
+                            }
+
+                            // For 1st period (slot === 0), prefer a subject not yet used as 1st period by other classes today
+                            if (slot === 0) {
+                                const diverseFirst = candidates.filter(s => !firstPeriodSubjectsByDay[d].has(s));
+                                if (diverseFirst.length > 0) {
+                                    candidates = diverseFirst;
+                                }
+                            }
+
+                            if (candidates.length === 0) {
+                                placementFailed = true;
+                                break;
+                            }
+
+                            const chosenSubject = candidates[Math.floor(Math.random() * candidates.length)];
+                            const removeIdx = remaining.indexOf(chosenSubject);
+                            remaining.splice(removeIdx, 1);
+                            usedToday.add(chosenSubject);
+                            dayPlans[d].push(chosenSubject);
+                        }
+                        if (placementFailed) break;
+                    }
+
+                    if (placementFailed || remaining.length > 0) continue;
+
+                    // Assign conflict-free rooms for each period of each day
+                    const tempRoomKeys = [];
+                    const classSchedule = [[], [], [], [], []];
+                    let roomFailed = false;
+
+                    for (let d = 0; d < 5; d++) {
+                        // Shuffle lesson order slightly inside the day while keeping diversity for period 1
+                        dayPlans[d] = shuffleArray(dayPlans[d]);
+                        if (dayPlans[d].length > 1 && firstPeriodSubjectsByDay[d].has(dayPlans[d][0])) {
+                            const altIdx = dayPlans[d].findIndex(s => !firstPeriodSubjectsByDay[d].has(s));
+                            if (altIdx > 0) {
+                                [dayPlans[d][0], dayPlans[d][altIdx]] = [dayPlans[d][altIdx], dayPlans[d][0]];
+                            }
+                        }
+
+                        for (let p = 0; p < dayPlans[d].length; p++) {
+                            const subject = dayPlans[d][p];
+                            const occKey = `${cls.shift}-${d}-${p}`;
+                            if (!roomOccupancy[occKey]) {
+                                roomOccupancy[occKey] = new Set();
+                            }
+
+                            const possibleRooms = shuffleArray(SUBJECT_ROOMS[subject] || ['101-каб.', '102-каб.', '103-каб.']);
+                            let assignedRoom = possibleRooms.find(r => !roomOccupancy[occKey].has(r));
+
+                            // Fallback to general classrooms if specialized rooms are all occupied at this slot
+                            if (!assignedRoom) {
+                                const generalRooms = shuffleArray([
+                                    '101-каб.', '102-каб.', '103-каб.', '104-каб.', '105-каб.', '106-каб.', '107-каб.',
+                                    '201-каб.', '202-каб.', '203-каб.', '204-каб.', '205-каб.', '206-каб.', '207-каб.',
+                                    '301-каб.', '302-каб.', '303-каб.', '304-каб.', '305-каб.', '306-каб.', '307-каб.',
+                                    '401-каб.', '402-каб.', '403-каб.', '404-каб.'
+                                ]);
+                                assignedRoom = generalRooms.find(r => !roomOccupancy[occKey].has(r));
+                            }
+
+                            if (!assignedRoom) {
+                                roomFailed = true;
+                                break;
+                            }
+
+                            roomOccupancy[occKey].add(assignedRoom);
+                            tempRoomKeys.push({ occKey, room: assignedRoom });
+
+                            const bellInfo = BELL_SCHEDULE[cls.shift][p];
+                            classSchedule[d].push({
+                                period: p + 1,
+                                start: bellInfo.start,
+                                end: bellInfo.end,
+                                subject: subject,
+                                room: assignedRoom
+                            });
+                        }
+                        if (roomFailed) break;
+                    }
+
+                    if (roomFailed) {
+                        // Rollback rooms reserved during this failed class attempt
+                        for (const item of tempRoomKeys) {
+                            roomOccupancy[item.occKey].delete(item.room);
+                        }
+                        continue;
+                    }
+
+                    // Record 1st period subjects for diversity across other classes
+                    for (let d = 0; d < 5; d++) {
+                        if (classSchedule[d][0]) {
+                            firstPeriodSubjectsByDay[d].add(classSchedule[d][0].subject);
+                        }
+                    }
+
+                    result[cls.id] = classSchedule;
+                    classSuccess = true;
+                    break;
+                }
+
+                if (!classSuccess) {
+                    return null; // Trigger full regeneration retry
+                }
+            }
+
+            return result;
+        }
+
+        // Post-Generation Automatic Validation
+        function validateGeneratedSchedules(schedules) {
+            if (!schedules) return false;
+            const roomCheck = new Set();
+
+            for (const cls of classes) {
+                const week = schedules[cls.id];
+                if (!week || week.length !== 5) return false;
+
+                let sevenCountDays = 0;
+
+                for (let d = 0; d < 5; d++) {
+                    const lessons = week[d];
+                    if (!lessons || lessons.length !== cls.dailyCounts[d]) return false;
+
+                    // Rule: Grades 1–4 strictly 3–4 lessons/day
+                    if (cls.grade >= 1 && cls.grade <= 4) {
+                        if (lessons.length < 3 || lessons.length > 4) return false;
+                    }
+
+                    // Rule: Grade 10 strictly Mon–Thu 7 lessons, Fri 6 lessons
+                    if (cls.grade === 10) {
+                        if (d < 4 && lessons.length !== 7) return false;
+                        if (d === 4 && lessons.length !== 6) return false;
+                    }
+
+                    if (lessons.length === 7) sevenCountDays++;
+
+                    for (let p = 0; p < lessons.length; p++) {
+                        const item = lessons[p];
+                        if (!item.subject || !item.room || !item.start || !item.end) return false;
+
+                        // Rule: No two classes in the same shift & slot share the same room
+                        const slotRoomKey = `${cls.shift}|${d}|${p}|${item.room}`;
+                        if (roomCheck.has(slotRoomKey)) {
+                            return false;
+                        }
+                        roomCheck.add(slotRoomKey);
+                    }
+                }
+
+                // Rule: Grade 7 max 1 day with 7 lessons
+                if (cls.grade === 7 && sevenCountDays !== 1) {
+                    return false;
+                }
+            }
+
+            return true;
+        }
+
+        function generateValidTimetables() {
+            const MAX_ATTEMPTS = 100;
+            for (let attempt = 0; attempt < MAX_ATTEMPTS; attempt++) {
+                const candidate = generateSingleAttempt();
+                if (validateGeneratedSchedules(candidate)) {
+                    generatedSchedules = candidate;
+                    return true;
+                }
+            }
+            return false;
+        }
+
+        // =========================================================================
+        // 6. UI ACTIONS & EVENT HANDLERS
+        // =========================================================================
+        function switchMainTab(tab) {
+            const timetableSec = document.getElementById('section-timetable');
+            const bellsSec = document.getElementById('section-bells');
+            const tabTimetable = document.getElementById('tab-timetable');
+            const tabBells = document.getElementById('tab-bells');
+
+            if (tab === 'timetable') {
+                timetableSec.classList.remove('hidden');
+                bellsSec.classList.add('hidden');
+                tabTimetable.className = 'flex-1 md:flex-initial flex items-center justify-center gap-2 px-4 py-2 rounded-lg text-sm font-semibold transition-all bg-white text-blue-900 shadow-sm';
+                tabBells.className = 'flex-1 md:flex-initial flex items-center justify-center gap-2 px-4 py-2 rounded-lg text-sm font-semibold transition-all text-blue-100 hover:text-white';
+            } else {
+                bellsSec.classList.remove('hidden');
+                timetableSec.classList.add('hidden');
+                tabBells.className = 'flex-1 md:flex-initial flex items-center justify-center gap-2 px-4 py-2 rounded-lg text-sm font-semibold transition-all bg-white text-blue-900 shadow-sm';
+                tabTimetable.className = 'flex-1 md:flex-initial flex items-center justify-center gap-2 px-4 py-2 rounded-lg text-sm font-semibold transition-all text-blue-100 hover:text-white';
+            }
+        }
+
+        function autoSelectShiftByGrade() {
+            const grade = parseInt(document.getElementById('grade-select').value, 10);
+            const shiftSelect = document.getElementById('shift-select');
+            // Standard Kazakhstan school shift distribution (can still be overridden manually)
+            if ([1, 2, 5, 9, 10, 11].includes(grade)) {
+                shiftSelect.value = '1';
+            } else {
+                shiftSelect.value = '2';
+            }
+        }
+
+        function showToast(message, type = 'info') {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            const bgClass = type === 'error' ? 'bg-red-600' : 'bg-blue-900';
+            toast.className = `${bgClass} text-white text-xs sm:text-sm font-semibold px-4 py-3 rounded-xl shadow-lg flex items-center gap-2 pointer-events-auto animate-fade-in`;
+            toast.innerHTML = `<span>${message}</span>`;
+            container.appendChild(toast);
+            setTimeout(() => {
+                toast.style.opacity = '0';
+                toast.style.transition = 'opacity 0.25s ease';
+                setTimeout(() => toast.remove(), 250);
+            }, 2600);
+        }
+
+        function handleAddClass(e) {
+            e.preventDefault();
+            const grade = parseInt(document.getElementById('grade-select').value, 10);
+            let letter = document.getElementById('letter-input').value.trim().toUpperCase();
+            const shift = parseInt(document.getElementById('shift-select').value, 10);
+
+            if (!letter) {
+                showToast('Сынып әрпін енгізіңіз (мысалы: А, Ә, Б).', 'error');
+                return;
+            }
+
+            // Allow only letters
+            letter = letter.replace(/[^A-ZА-ЯӘІҢҒҮҰҚӨҺ]/g, '');
+            if (!letter) {
+                showToast('Тек әріп енгізіңіз.', 'error');
+                return;
+            }
+
+            const newId = `${grade}${letter}`;
+            if (classes.some(c => c.id === newId)) {
+                showToast(`${newId} сыныбы тізімде бұрыннан бар!`, 'error');
+                selectedClassId = newId;
+                renderAll();
+                return;
+            }
+
+            classes.push({
+                id: newId,
+                grade: grade,
+                letter: letter,
+                shift: shift,
+                dailyCounts: getDefaultDailyCounts(grade)
+            });
+
+            selectedClassId = newId;
+            // Suggest next letter automatically
+            const nextLetters = ['А', 'Ә', 'Б', 'В', 'Г', 'Д', 'Е'];
+            const usedLetters = classes.filter(c => c.grade === grade).map(c => c.letter);
+            const nextAvailable = nextLetters.find(l => !usedLetters.includes(l)) || '';
+            document.getElementById('letter-input').value = nextAvailable;
+
+            generateValidTimetables();
+            renderAll();
+            showToast(`${newId} сыныбы қосылды және кесте құрастырылды.`);
+        }
+
+        function removeClass(classId, event) {
+            event.stopPropagation();
+            if (classes.length <= 1) {
+                showToast('Кемінде бір сынып қалуы тиіс.', 'error');
+                return;
+            }
+            classes = classes.filter(c => c.id !== classId);
+            if (selectedClassId === classId) {
+                selectedClassId = classes[0].id;
+            }
+            generateValidTimetables();
+            renderAll();
+            showToast(`${classId} сыныбы өшірілді.`);
+        }
+
+        function selectClass(classId) {
+            selectedClassId = classId;
+            renderAll();
+        }
+
+        function updateDailyCount(dayIndex, newCount) {
+            const cls = classes.find(c => c.id === selectedClassId);
+            if (!cls) return;
+
+            const count = parseInt(newCount, 10);
+            const updated = [...cls.dailyCounts];
+            updated[dayIndex] = count;
+
+            // Enforce strict grade rules
+            cls.dailyCounts = enforceGradeRulesOnCounts(cls.grade, updated);
+
+            generateValidTimetables();
+            renderAll();
+        }
+
+        function regenerateAllTimetables() {
+            const icon = document.getElementById('regen-icon');
+            icon.classList.add('animate-spin');
+            setTimeout(() => {
+                generateValidTimetables();
+                renderAll();
+                icon.classList.remove('animate-spin');
+                showToast('Барлық сыныптардың сабақ кестесі қайта құрастырылды.');
+            }, 150);
+        }
+
+        // =========================================================================
+        // 7. RENDER FUNCTIONS
+        // =========================================================================
+        function renderClassPills() {
+            const container = document.getElementById('class-pills-container');
+            const sorted = [...classes].sort((a, b) => {
+                if (a.grade !== b.grade) return a.grade - b.grade;
+                return a.letter.localeCompare(b.letter, 'kk');
+            });
+
+            container.innerHTML = sorted.map(cls => {
+                const isActive = cls.id === selectedClassId;
+                const activeClasses = isActive
+                    ? 'bg-blue-600 text-white border-blue-600 shadow-sm'
+                    : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-blue-50 hover:border-blue-300';
+                const shiftText = cls.shift === 1 ? 'I ауыс.' : 'II ауыс.';
+
+                return `
+                    <div onclick="selectClass('${cls.id}')"
+                        class="group cursor-pointer inline-flex items-center gap-2 px-3.5 py-2 rounded-xl border text-sm font-bold transition-all select-none ${activeClasses}">
+                        <span>${cls.id}</span>
+                        <span class="text-[11px] font-medium px-1.5 py-0.5 rounded-md ${isActive ? 'bg-blue-500 text-blue-50' : 'bg-slate-200/70 text-slate-600'}">
+                            ${shiftText}
+                        </span>
+                        <button type="button" onclick="removeClass('${cls.id}', event)" title="Сыныпты өшіру"
+                            class="ml-0.5 rounded-full p-0.5 transition-colors ${isActive ? 'text-blue-200 hover:text-white hover:bg-blue-700' : 'text-slate-400 hover:text-red-600 hover:bg-red-50'}">
+                            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                                <line x1="18" y1="6" x2="6" y2="18"></line>
+                                <line x1="6" y1="6" x2="18" y2="18"></line>
+                            </svg>
+                        </button>
+                    </div>
+                `;
+            }).join('');
+
+            // Parallel count indicator for currently selected grade
+            const currentCls = classes.find(c => c.id === selectedClassId);
+            const parallelBadge = document.getElementById('parallel-badge');
+            if (currentCls) {
+                const parallels = sorted.filter(c => c.grade === currentCls.grade).map(c => c.id);
+                parallelBadge.textContent = parallels.length > 1
+                    ? `${currentCls.grade}-параллель: ${parallels.join(', ')}`
+                    : `${currentCls.grade}-сынып`;
+            }
+        }
+
+        function renderSelectedClassHeader() {
+            const cls = classes.find(c => c.id === selectedClassId);
+            if (!cls) return;
+
+            document.getElementById('active-class-title').textContent = `${cls.id} сыныбы`;
+            document.getElementById('active-class-shift-badge').textContent = cls.shift === 1 ? 'I ауысым' : 'II ауысым';
+
+            const totalLessons = cls.dailyCounts.reduce((a, b) => a + b, 0);
+            document.getElementById('active-class-rule-badge').textContent = `Апталық жүктеме: ${totalLessons} сабақ`;
+
+            const lockHint = document.getElementById('daily-rule-lock-hint');
+            const controlsContainer = document.getElementById('daily-counts-controls');
+
+            if (cls.grade === 10) {
+                lockHint.textContent = '10-сынып ережесі: Дс–Бс 7 сабақ, Жм 6 сабақ';
+            } else if (cls.grade >= 1 && cls.grade <= 4) {
+                lockHint.textContent = '1–4 сынып: күніне 3–4 сабақ';
+            } else if (cls.grade === 7) {
+                lockHint.textContent = '7-сынып: аптасына тек 1 күн 7 сабақ';
+            } else {
+                lockHint.textContent = 'Күндер бойынша реттеу';
+            }
+
+            controlsContainer.innerHTML = SHORT_DAYS.map((dayName, dIdx) => {
+                const val = cls.dailyCounts[dIdx];
+                let options = [];
+                let disabled = false;
+
+                if (cls.grade === 10) {
+                    disabled = true;
+                    options = [val];
+                } else if (cls.grade >= 1 && cls.grade <= 4) {
+                    options = [3, 4];
+                } else if (cls.grade === 7) {
+                    options = [5, 6, 7];
+                } else {
+                    options = [4, 5, 6, 7];
+                }
+
+                return `
+                    <div class="flex flex-col items-center bg-white rounded-lg border border-blue-100 p-1.5">
+                        <span class="text-[11px] font-semibold text-slate-500 mb-1">${dayName.slice(0, 2)}</span>
+                        <select ${disabled ? 'disabled' : ''} onchange="updateDailyCount(${dIdx}, this.value)"
+                            class="w-full text-center text-xs font-extrabold rounded-md py-1 ${disabled ? 'bg-slate-100 text-blue-900 cursor-not-allowed' : 'bg-blue-50 text-blue-900 cursor-pointer hover:bg-blue-100'} focus:outline-none">
+                            ${options.map(opt => `<option value="${opt}" ${opt === val ? 'selected' : ''}>${opt}</option>`).join('')}
+                        </select>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function renderTimetableGrid() {
+            const grid = document.getElementById('timetable-grid');
+            const cls = classes.find(c => c.id === selectedClassId);
+            if (!cls || !generatedSchedules[cls.id]) return;
+
+            const weekSchedule = generatedSchedules[cls.id];
+
+            grid.innerHTML = DAYS.map((dayName, dayIdx) => {
+                const lessons = weekSchedule[dayIdx] || [];
+
+                // STRICT RULE: Lesson cards ONLY display:
+                // 1. Lesson number
+                // 2. Start & End time
+                // 3. Subject name
+                // 4. Room number
+                // NO teacher names, NO teacher icons, NO teacher placeholders!
+                const cardsHtml = lessons.map(lesson => `
+                    <div class="bg-slate-50/90 hover:bg-blue-50/60 border border-slate-200/80 hover:border-blue-300 rounded-xl p-3 transition-all">
+                        <div class="flex items-center justify-between gap-2 mb-1.5">
+                            <span class="inline-flex items-center justify-center px-2 py-0.5 rounded-md bg-blue-600 text-white text-xs font-bold">
+                                ${lesson.period}-сабақ
+                            </span>
+                            <span class="text-xs font-semibold text-slate-500 tabular-nums">
+                                ${lesson.start} – ${lesson.end}
+                            </span>
+                        </div>
+                        <div class="font-bold text-sm text-slate-900 leading-snug mb-2">
+                            ${lesson.subject}
+                        </div>
+                        <div class="flex items-center justify-end">
+                            <span class="inline-flex items-center gap-1 text-xs font-bold text-blue-800 bg-blue-100/80 px-2.5 py-0.5 rounded-lg">
+                                <svg class="w-3.5 h-3.5 text-blue-600" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4" />
+                                </svg>
+                                <span>${lesson.room}</span>
+                            </span>
+                        </div>
+                    </div>
+                `).join('');
+
+                return `
+                    <div class="bg-white rounded-2xl shadow-sm border border-blue-100 overflow-hidden flex flex-col">
+                        <div class="bg-gradient-to-r from-blue-800 to-blue-700 text-white px-4 py-3 flex items-center justify-between">
+                            <h3 class="font-bold text-sm tracking-wide">${dayName}</h3>
+                            <span class="text-xs font-semibold bg-white/15 px-2.5 py-0.5 rounded-full">
+                                ${lessons.length} сабақ
+                            </span>
+                        </div>
+                        <div class="p-3 space-y-2.5 flex-1">
+                            ${cardsHtml}
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function renderBellSchedule() {
+            [1, 2].forEach(shiftNum => {
+                const listEl = document.getElementById(`shift-${shiftNum}-list`);
+                const rows = BELL_SCHEDULE[shiftNum];
+
+                listEl.innerHTML = rows.map(item => `
+                    <div class="bg-white rounded-xl border border-slate-200/90 p-3.5 shadow-2xs">
+                        <div class="flex items-center justify-between gap-2">
+                            <div class="flex items-center gap-3">
+                                <span class="w-8 h-8 rounded-lg bg-blue-100 text-blue-800 font-extrabold text-sm flex items-center justify-center shrink-0">
+                                    ${item.num}
+                                </span>
+                                <div>
+                                    <div class="font-bold text-sm text-slate-900">${item.num}-сабақ</div>
+                                    <div class="text-xs text-slate-500">Ұзақтығы: 40 мин</div>
+                                </div>
+                            </div>
+                            <div class="text-right">
+                                <span class="inline-block font-extrabold text-sm sm:text-base text-blue-900 bg-blue-50 border border-blue-200 px-3 py-1 rounded-lg tabular-nums">
+                                    ${item.start} – ${item.end}
+                                </span>
+                            </div>
+                        </div>
+                        ${item.breakAfter ? `
+                            <div class="mt-2.5 pt-2 border-t border-dashed border-slate-200 flex items-center justify-between text-xs">
+                                <span class="font-semibold text-slate-500">Үзіліс уақыты:</span>
+                                <span class="font-bold text-blue-700 bg-blue-50/70 px-2.5 py-0.5 rounded-md tabular-nums">
+                                    ${item.breakAfter}
+                                </span>
+                            </div>
+                        ` : ''}
+                    </div>
+                `).join('');
+            });
+        }
+
+        function renderAll() {
+            renderClassPills();
+            renderSelectedClassHeader();
+            renderTimetableGrid();
+        }
+
+        // =========================================================================
+        // 8. INITIALIZATION ON PAGE LOAD
+        // =========================================================================
+        window.addEventListener('DOMContentLoaded', () => {
+            renderBellSchedule();
+            generateValidTimetables();
+            renderAll();
+        });
+    </script>
+</body>
+</html>
+```
